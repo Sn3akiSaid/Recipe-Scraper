@@ -108,7 +108,6 @@ def html_parser(soup) -> dict:
             sub_recipe = recipes.find("h4", class_="wprm-recipe-group-name").text
 
             helper_method(list_dict, sub_recipe, ingredients)
-
         except AttributeError:
             helper_method(list_dict, "Ingredients", ingredients)
 
@@ -178,8 +177,8 @@ def _run_scraper_(URL: str) -> list[str]:
     Collects all the functions in order and returns the final list
     """
     if URL:
-        trial_db = cleanup(finder(json_parser(url_input(URL))))
-    return trial_db
+        recipeList = cleanup(finder(json_parser(url_input(URL))))
+    return recipeList
 
 
 if __name__ == "__main__":
