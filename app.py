@@ -55,17 +55,17 @@ class Ingredient(db.Model):
 # Can also send data to db
 def index():
     if request.method == "POST":
-        recipe_url = request.form["content"]
-        new_recipe = Recipe(content=recipe_url)
+        recipeURL = request.form["content"]
+        newRecipe = Recipe(content=recipeURL)
 
-        if recipe_url:
-            scraped_ingredients_list = _run_scraper_(recipe_url)
+        if recipeURL:
+            scraped_ingredients_list = _run_scraper_(recipeURL)
 
         try:
-            db.session.add(new_recipe)
+            db.session.add(newRecipe)
             db.session.commit()
             for ingredient in scraped_ingredients_list:
-                ingredients = Ingredient(ingredient=ingredient, recipe_id=new_recipe.id)
+                ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
                 db.session.add(ingredients)
             db.session.commit()
             return redirect("/")
@@ -108,8 +108,11 @@ def view_recipe(id):
     recipe = Recipe.query.get_or_404(id)
     recipe_ingredients = recipe.ingredients
     if request.method == "POST":
-        recipe.content = request.form["content"]
+        newRecipeURL = request.form["content"]
+        newRecipe = Recipe(content=newRecipeURL)
         try:
+            db.session.delete(recipe)
+            db.session.add(newRecipe)
             db.session.commit()
             return redirect("/")
         except Exception as e:
