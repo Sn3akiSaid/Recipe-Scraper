@@ -49,24 +49,32 @@ class Ingredient(db.Model):
         return f"<Ingredient {self.id}>"
 
 
+def load_recipe_url():
+    recipe_url_content = request.form["content"]
+    RecipeObject = Recipe(content=recipe_url_content)
+    return recipe_url_content, RecipeObject
+
+
 @app.route("/", methods=["POST", "GET"])
 # python decorator - decorate or add functionality to function we will add
 # Can also send data to db
 def index():
     if request.method == "POST":
-        recipeURL = request.form["content"]
-        newRecipe = Recipe(content=recipeURL)
+        # recipeURL = request.form["content"]
+        # newRecipe = Recipe(content=recipeURL)
 
+        recipeURL, newRecipe = load_recipe_url()
         if recipeURL:
             scraped_ingredients_list = _run_scraper_(recipeURL)
 
         try:
             db.session.add(newRecipe)
             db.session.commit()
-            for ingredient in scraped_ingredients_list:
-                ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
-                db.session.add(ingredients)
-            db.session.commit()
+            # for ingredient in scraped_ingredients_list:
+            #     ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
+            #     db.session.add(ingredients)
+            build_ingredients(scraped_ingredients_list, newRecipe.id)
+            # db.session.commit()
             return redirect("/")
         except Exception as e:
             return f"There was an issue adding your recipe: {e}"
@@ -102,23 +110,32 @@ def delete(id):
 #         return render_template("update.html", recipe=recipe)
 
 
+def build_ingredients(scraped_list: list, recipe_id: int):
+    for ingredient in scraped_list:
+        ingredients = Ingredient(ingredient=ingredient, recipe_id=recipe_id)
+        db.session.add(ingredients)
+    db.session.commit()
+
+
 @app.route("/view_recipe/<int:id>", methods=["GET", "POST"])
 def view_recipe(id):
     recipe = Recipe.query.get_or_404(id)
     recipe_ingredients = recipe.ingredients
     if request.method == "POST":
-        newRecipeURL = request.form["content"]
-        newRecipe = Recipe(content=newRecipeURL)
-        if newRecipe:
+        # newRecipeURL = request.form["content"]
+        # newRecipe = Recipe(content=newRecipeURL)
+        newRecipeURL, newRecipe = load_recipe_url()
+        if newRecipeURL:
             scraped_ingredients_list = _run_scraper_(newRecipeURL)
         try:
             db.session.delete(recipe)
             db.session.add(newRecipe)
             db.session.commit()
-            for ingredient in scraped_ingredients_list:
-                ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
-                db.session.add(ingredients)
-            db.session.commit()
+            build_ingredients(scraped_ingredients_list, newRecipe.id)
+            # for ingredient in scraped_ingredients_list:
+            #     ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
+            #     db.session.add(ingredients)
+            # db.session.commit()
             return redirect(f"/view_recipe/{newRecipe.id}")
         except Exception as e:
             return f"There was an issue opening your recipe: {e}"
