@@ -1,6 +1,8 @@
-from flask import Flask, render_template, url_for, request, redirect
-from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
+
+from flask import Flask, redirect, render_template, request
+from flask_sqlalchemy import SQLAlchemy
+
 from script import _run_scraper_
 
 app = Flask(__name__)
@@ -58,9 +60,7 @@ def index():
             scraped_ingredients_list = _run_scraper_(recipeURL)
             db.session.add(newRecipe)
             db.session.commit()
-            # for ingredient in scraped_ingredients_list:
-            #     ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
-            #     db.session.add(ingredients)
+
             build_ingredients(scraped_ingredients_list, newRecipe.id)
             db.session.commit()
             return redirect("/")
@@ -83,22 +83,8 @@ def delete(id):
         db.session.delete(recipe_to_delete)
         db.session.commit()
         return redirect("/")
-    except Exception as e:
+    except:
         return "There was an issue adding your recipe"
-
-
-# @app.route("/update/<int:id>", methods=["GET", "POST"])
-# def update(id):
-#     recipe = Recipe.query.get_or_404(id)
-#     if request.method == "POST":
-#         recipe.content = request.form["content"]
-#         try:
-#             db.session.commit()
-#             return redirect("/")
-#         except Exception as e:
-#             return f"There was an issue adding your recipe: {e}"
-#     else:
-#         return render_template("update.html", recipe=recipe)
 
 
 def build_ingredients(scraped_list: list, recipe_id: int):
@@ -121,14 +107,10 @@ def view_recipe(id):
             build_ingredients(scraped_ingredients_list, recipe.id)
 
             db.session.commit()
-            # for ingredient in scraped_ingredients_list:
-            #     ingredients = Ingredient(ingredient=ingredient, recipe_id=newRecipe.id)
-            #     db.session.add(ingredients)
-            # db.session.commit()
             return redirect(f"/view_recipe/{recipe.id}")
         except:
             db.session.rollback()
-            return f"There was an issue opening your recipe"
+            return "There was an issue opening your recipe"
     else:
         return render_template(
             "view_recipe.html", recipe=recipe, ingredients=recipe.ingredients
