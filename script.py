@@ -136,7 +136,17 @@ def json_parser(validresponse: requests.Response) -> dict | list:
     return data
 
 
-def finder(data: dict | list, target: str = "recipeIngredient") -> list[str] | None:
+def name_finder(data: dict | list, target: str = "headline") -> str | None:
+    """
+    Targets the specific ingredient convention of sites,
+    checks if the data is a list or dict based on the site's specification.
+    """
+    pass
+
+
+def ingredients_finder(
+    data: dict | list, target: str = "recipeIngredient"
+) -> list[str] | None:
     """
     Targets the specific ingredient convention of sites,
     checks if the data is a list or dict based on the site's specification.
@@ -148,7 +158,7 @@ def finder(data: dict | list, target: str = "recipeIngredient") -> list[str] | N
         # Go through the dict values and call the function recursively to locate the target
         for value in data.values():
             # Checks if
-            result = finder(value, target)
+            result = ingredients_finder(value, target)
             if result is not None:
                 return result
     elif isinstance(data, list):
@@ -172,13 +182,16 @@ def cleanup(unformatted_list: list | None) -> list[str]:
     return formatted_list
 
 
-def _run_scraper_(URL: str) -> list[str]:
+def _run_scraper_(URL: str) -> tuple[str | None, list[str]]:
     """
     Collects all the functions in order and returns the final list
     """
-    if URL:
-        recipeList = cleanup(finder(json_parser(url_input(URL))))
-    return recipeList
+    if not URL:
+        raise
+    view_source = json_parser(url_input(URL))
+    recipe_name = name_finder(view_source, target="headline")
+    recipe_ingredients = cleanup(ingredients_finder(view_source))
+    return recipe_name, recipe_ingredients
 
 
 if __name__ == "__main__":
