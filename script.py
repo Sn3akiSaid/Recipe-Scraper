@@ -5,6 +5,7 @@ import json
 import re
 from requests.exceptions import HTTPError, Timeout, RequestException
 from bs4 import BeautifulSoup
+from typing import overload, Literal
 
 
 USER_AGENTS_ROT = [
@@ -144,18 +145,31 @@ def name_finder(data: dict | list, target: str = "headline") -> str | None:
     pass
 
 
+@overload
 def ingredients_finder(
-    data: dict | list, target: str = "recipeIngredient"
+    data: dict | list, target: Literal["recipeIngredient"]
 ) -> list[str] | None:
+    pass
+
+
+@overload
+def ingredients_finder(data: dict | list, target: Literal["headline"]) -> str | None:
+    pass
+
+
+@overload
+def ingredients_finder(data, target):
     """
     Targets the specific ingredient convention of sites,
     checks if the data is a list or dict based on the site's specification.
     """
 
     if isinstance(data, dict):
+        # If target is in the data return its val
         if target in data:
             return data[target]
-        # Go through the dict values and call the function recursively to locate the target
+        # Otherwise, go through vals of dict
+        # and call the function recursively to locate the target
         for value in data.values():
             # Checks if
             result = ingredients_finder(value, target)
@@ -189,8 +203,8 @@ def _run_scraper_(URL: str) -> tuple[str | None, list[str]]:
     if not URL:
         raise
     view_source = json_parser(url_input(URL))
-    recipe_name = name_finder(view_source, target="headline")
-    recipe_ingredients = cleanup(ingredients_finder(view_source))
+    recipe_name = name_finder(view_source, "headline")
+    recipe_ingredients = cleanup(ingredients_finder(view_source, "recipeIngredient"))
     return recipe_name, recipe_ingredients
 
 
